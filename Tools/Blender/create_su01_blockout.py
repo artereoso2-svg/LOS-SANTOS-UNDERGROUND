@@ -9,6 +9,7 @@ and testing in Blender and Unreal Engine.
 """
 import bpy
 import math
+import os
 from mathutils import Vector
 
 # Dimensions in metres. Blender units are treated as metres.
@@ -141,6 +142,31 @@ def bind_rigid_to_bone(obj, armature, bone_name):
     obj.parent = armature
     return obj
 
+def export_fbx(armature, mesh_objects):
+    """Export only the selected vehicle rig and its weighted meshes."""
+    export_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "exports")
+    os.makedirs(export_dir, exist_ok=True)
+    filepath = os.path.join(export_dir, "SU01_NIGHTRUN_Blockout.fbx")
+
+    bpy.ops.object.select_all(action="DESELECT")
+    armature.select_set(True)
+    for obj in mesh_objects:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = armature
+
+    result = bpy.ops.export_scene.fbx(
+        filepath=filepath, use_selection=True,
+        object_types={"ARMATURE", "MESH"},
+        apply_unit_scale=True, apply_scale_options="FBX_SCALE_UNITS",
+        add_leaf_bones=False, use_armature_deform_only=False,
+        bake_anim=False, use_mesh_modifiers=True,
+        mesh_smooth_type="FACE", path_mode="AUTO",
+    )
+    if "FINISHED" not in result:
+        raise RuntimeError("FBX export did not finish: " + str(result))
+    print("SU-01 blockout FBX exported to: " + filepath)
+    return filepath
+
 def main():
     clear_scene()
     body_mat = material("SU01_Obsidian_Paint", (0.025, 0.035, 0.055), 0.72, 0.26)
@@ -178,7 +204,8 @@ def main():
     for obj in body_parts + [item[0] for item in wheel_bindings]:
         obj.select_set(True)
     bpy.context.view_layer.objects.active = armature
-    print("SU-01 weighted blockout created. Validate bone axes, pivots and FBX import before Chaos setup.")
+    export_fbx(armature, body_parts + [item[0] for item in wheel_bindings])
+    print("SU-01 weighted blockout and FBX export created. Validate bone axes, pivots and import before Chaos setup.")
 
 if __name__ == "__main__":
     main()
