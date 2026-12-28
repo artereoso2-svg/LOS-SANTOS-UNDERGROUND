@@ -67,7 +67,7 @@ require('ещё не компилировался' in readme or 'ещё не к�
 warnings.extend([
     'This is static source validation only; it does not compile Unreal C++ or execute the game.',
     'Blender bpy operators, FBX export, vehicle physics, collision tuning and in-editor behavior still require runtime testing.',
-    'Checkpoint overlap currently accepts any Pawn; production race setup should ensure only the player vehicle can trigger the race.',
+    'Checkpoint trigger listens on the Pawn channel; the race manager rejects actors that are not AWheeledVehiclePawn.',
 ])
 
 print('LOS SANTOS: UNDERGROUND — STATIC VALIDATION')
