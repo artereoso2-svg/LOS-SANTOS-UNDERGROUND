@@ -75,7 +75,10 @@ void ASURaceManager::AdvanceCountdown()
 {
     if (RaceState != ESURaceState::Countdown || !GetWorld())
     {
-        GetWorldTimerManager().ClearTimer(CountdownTimerHandle);
+        if (GetWorld())
+        {
+            GetWorldTimerManager().ClearTimer(CountdownTimerHandle);
+        }
         return;
     }
 
@@ -92,7 +95,10 @@ void ASURaceManager::AdvanceCountdown()
 
 void ASURaceManager::ResetRace()
 {
-    GetWorldTimerManager().ClearTimer(CountdownTimerHandle);
+    if (GetWorld())
+    {
+        GetWorldTimerManager().ClearTimer(CountdownTimerHandle);
+    }
     RaceState = ESURaceState::Ready;
     PassedCheckpoints = 0;
     CompletedLaps = 0;
