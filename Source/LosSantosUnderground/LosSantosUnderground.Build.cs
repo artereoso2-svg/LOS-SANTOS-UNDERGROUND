@@ -12,7 +12,8 @@ public class LosSantosUnderground : ModuleRules
                 "Core",
                 "CoreUObject",
                 "Engine",
-                "InputCore"
+                "InputCore",
+                "ChaosVehicles"
             }
         );
     }
