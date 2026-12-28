@@ -21,6 +21,7 @@
 - Есть Blender-скрипт, создающий геометрический blockout, armature-заготовку, rigid vertex groups и попытку экспорта FBX.
 - Есть инструкции по Chaos Vehicles, FBX, тестовой карте и настройке Vehicle Blueprint.
 - FBX ещё не проверен в Blender/Unreal; Physics Asset, Wheel Blueprints, Vehicle Blueprint и тестовая карта ещё не собраны.
+- Добавлены C++ классы контрольной точки и менеджера гонки: запуск, порядок прохождения, прогресс и итоговое время; реализация ещё не компилировалась и не проверялась в UE 5.4.
 - C++ проект ещё не компилировался в UE 5.4.
 
 ## Документация
@@ -34,6 +35,7 @@
 - [Настройка Vehicle Blueprint](Docs/SU01_BLUEPRINT_VEHICLE_SETUP_RU.md)
 - [Схема мобильного управления](Docs/SU01_MOBILE_CONTROLS_RU.md)
 - [HUD и телеметрия автомобиля](Docs/SU01_HUD_TELEMETRY_RU.md)
+- [Система гонок и контрольные точки](Docs/SU01_RACE_SYSTEM_RU.md)
 
 ## Запуск
 Для компиляции и запуска потребуется Unreal Engine 5.4 на поддерживаемом компьютере. Для выполнения Blender-скрипта потребуется Blender 3.6+ с включённым FBX Import/Export. Исходники сами по себе не являются устанавливаемой игрой.
