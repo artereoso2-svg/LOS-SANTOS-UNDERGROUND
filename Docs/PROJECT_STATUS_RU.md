@@ -7,7 +7,8 @@
 - Unreal project descriptor с включённым Chaos Vehicles Plugin.
 - Базовый игровой модуль C++ и класс `ASUDrivePawn`.
 - Обработчики газа, руля, тормоза и ручника с проверками наличия Movement Component.
-- Legacy Axis Mappings в `Config/DefaultInput.ini`.
+- Legacy Axis Mappings в `Config/DefaultInput.ini` для клавиатуры и стандартного геймпада.
+- Спецификация сенсорного управления Android/iOS; UMG-контролы пока не реализованы.
 - Blender Python blockout generator для первичной геометрии SU-01, armature-заготовки и попытки экспорта FBX.
 - Инструкции по Chaos Vehicles, FBX, тестовой карте и настройке Vehicle Blueprint.
 
