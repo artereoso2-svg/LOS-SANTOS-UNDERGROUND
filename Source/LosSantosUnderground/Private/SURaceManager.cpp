@@ -1,5 +1,6 @@
 #include "SURaceManager.h"
 #include "SURaceCheckpoint.h"
+#include "WheeledVehiclePawn.h"
 #include "Engine/World.h"
 #include "TimerManager.h"
 
@@ -40,15 +41,20 @@ void ASURaceManager::StartRace()
         return;
     }
 
+    TSet<const ASURaceCheckpoint*> UniqueCheckpoints;
     for (int32 Index = 0; Index < Checkpoints.Num(); ++Index)
     {
-        if (!Checkpoints[Index] || Checkpoints[Index]->CheckpointIndex != Index)
+        const ASURaceCheckpoint* Checkpoint = Checkpoints[Index];
+        if (!Checkpoint || Checkpoint->CheckpointIndex != Index || UniqueCheckpoints.Contains(Checkpoint))
         {
-            UE_LOG(LogTemp, Error, TEXT("Race: checkpoint setup invalid at position %d."), Index);
+            UE_LOG(LogTemp, Error, TEXT("Race: checkpoint setup invalid or duplicated at position %d."), Index);
             return;
         }
+        UniqueCheckpoints.Add(Checkpoint);
     }
 
+    LapsToComplete = FMath::Clamp(LapsToComplete, 1, 20);
+    CountdownSeconds = FMath::Clamp(CountdownSeconds, 0, 10);
     PassedCheckpoints = 0;
     CompletedLaps = 0;
     LastRaceSeconds = 0.0f;
@@ -113,7 +119,7 @@ void ASURaceManager::ResetRace()
 
 void ASURaceManager::HandleCheckpointPassed(AActor* Vehicle, int32 CheckpointIndex)
 {
-    if (RaceState != ESURaceState::Running || !Vehicle || !GetWorld())
+    if (RaceState != ESURaceState::Running || !Vehicle || !GetWorld() || !Cast<AWheeledVehiclePawn>(Vehicle))
     {
         return;
     }
@@ -137,7 +143,7 @@ void ASURaceManager::HandleCheckpointPassed(AActor* Vehicle, int32 CheckpointInd
         PassedCheckpoints = 0;
         OnRaceLapChanged.Broadcast(CompletedLaps, LapsToComplete);
 
-        if (CompletedLaps >= FMath::Max(1, LapsToComplete))
+        if (CompletedLaps >= LapsToComplete)
         {
             LastRaceSeconds = FMath::Max(0.0f, GetWorld()->GetTimeSeconds() - RaceStartTime);
             RaceState = ESURaceState::Finished;
