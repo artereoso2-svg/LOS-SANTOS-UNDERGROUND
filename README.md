@@ -15,7 +15,8 @@
 
 ## Текущий статус
 - Есть начальный C++ класс автомобиля с обработчиками газа, руля, тормоза и ручника; обработчики защищены проверкой Movement Component.
-- Есть legacy Axis Mappings в `Config/DefaultInput.ini` для клавиатуры.
+- Есть legacy Axis Mappings в `Config/DefaultInput.ini` для клавиатуры и стандартного геймпада.
+- Подготовлена спецификация сенсорного управления для Android/iOS; экранный UMG-интерфейс ещё не реализован.
 - Есть Blender-скрипт, создающий геометрический blockout, armature-заготовку, rigid vertex groups и попытку экспорта FBX.
 - Есть инструкции по Chaos Vehicles, FBX, тестовой карте и настройке Vehicle Blueprint.
 - FBX ещё не проверен в Blender/Unreal; Physics Asset, Wheel Blueprints, Vehicle Blueprint и тестовая карта ещё не собраны.
@@ -30,6 +31,7 @@
 - [Экспорт FBX и проверка в UE](Docs/SU01_FBX_EXPORT_CHECKLIST_RU.md)
 - [Тестовая карта и первый запуск](Docs/SU01_TEST_TRACK_RU.md)
 - [Настройка Vehicle Blueprint](Docs/SU01_BLUEPRINT_VEHICLE_SETUP_RU.md)
+- [Схема мобильного управления](Docs/SU01_MOBILE_CONTROLS_RU.md)
 
 ## Запуск
 Для компиляции и запуска потребуется Unreal Engine 5.4 на поддерживаемом компьютере. Для выполнения Blender-скрипта потребуется Blender 3.6+ с включённым FBX Import/Export. Исходники сами по себе не являются устанавливаемой игрой.
