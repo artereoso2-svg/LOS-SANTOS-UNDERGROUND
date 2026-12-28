@@ -80,7 +80,7 @@ def cylinder_wheel(name, x, y, z, tire_mat, rim_mat):
     rim = bpy.context.object
     rim.name = name + "_Rim"
     rim.data.materials.append(rim_mat)
-    return tire
+    return tire, rim
 
 def make_body(body_mat, glass_mat, trim_mat):
     # Main lower shell, nose and rear deck; intentionally simple blockout forms.
@@ -124,11 +124,22 @@ def make_armature():
     for name, x, y, z in wheel_specs:
         bone = arm.data.edit_bones.new(name)
         bone.head = (x, y, z)
-        bone.tail = (x, y, z + 0.22)
+        # Axle runs across vehicle width (Y); validate roll after FBX import.
+        bone.tail = (x, y + 0.22, z)
         bone.parent = root
     bpy.ops.object.mode_set(mode="OBJECT")
     arm.select_set(False)
     return arm
+
+def bind_rigid_to_bone(obj, armature, bone_name):
+    """Rigidly weight a blockout object to one named bone."""
+    group = obj.vertex_groups.new(name=bone_name)
+    if obj.data.vertices:
+        group.add([v.index for v in obj.data.vertices], 1.0, "REPLACE")
+    modifier = obj.modifiers.new("SU01_Armature", "ARMATURE")
+    modifier.object = armature
+    obj.parent = armature
+    return obj
 
 def main():
     clear_scene()
@@ -146,27 +157,28 @@ def main():
         ("Wheel_Rear_Left", REAR_AXLE_X, TRACK_HALF),
         ("Wheel_Rear_Right", REAR_AXLE_X, -TRACK_HALF),
     ]
+    wheel_bindings = []
     for name, x, y in wheel_specs:
-        wheel_objects.append(cylinder_wheel(name, x, y, WHEEL_Z, tire_mat, rim_mat))
+        tire, rim = cylinder_wheel(name, x, y, WHEEL_Z, tire_mat, rim_mat)
+        wheel_bindings.extend([(tire, name), (rim, name)])
 
-    # Group visual parts for convenient inspection; do not bind this blockout
-    # to the armature and assume it is ready for Chaos Vehicles.
-    bpy.ops.object.empty_add(type="PLAIN_AXES", location=(0, 0, 0))
-    root = bpy.context.object
-    root.name = "SU01_BLOCKOUT_ROOT"
-    for obj in body_parts + wheel_objects:
-        obj.parent = root
+    # Rigid weights are an export starter, not a production suspension rig.
+    armature = make_armature()
+    for obj in body_parts:
+        bind_rigid_to_bone(obj, armature, "Root")
+    for obj, bone_name in wheel_bindings:
+        bind_rigid_to_bone(obj, armature, bone_name)
 
-    make_armature()
-
-    # Ground reference and measurement marker.
+    # Ground reference is separate and must not be exported with the car.
     cube_obj("SU01_Ground_Reference", (0, 0, -0.08),
              (CAR_LENGTH + 1.0, CAR_WIDTH + 1.0, 0.08), trim_mat, 0.0)
 
     bpy.ops.object.select_all(action="DESELECT")
-    root.select_set(True)
-    bpy.context.view_layer.objects.active = root
-    print("SU-01 blockout created. Inspect scale, wheel pivots and rig before export.")
+    armature.select_set(True)
+    for obj in body_parts + [item[0] for item in wheel_bindings]:
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = armature
+    print("SU-01 weighted blockout created. Validate bone axes, pivots and FBX import before Chaos setup.")
 
 if __name__ == "__main__":
     main()
