@@ -1,5 +1,7 @@
 #include "SURaceManager.h"
 #include "SURaceCheckpoint.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
 
 ASURaceManager::ASURaceManager()
 {
@@ -10,11 +12,20 @@ void ASURaceManager::BeginPlay()
 {
     Super::BeginPlay();
 
-    for (ASURaceCheckpoint* Checkpoint : Checkpoints)
+    for (int32 Index = 0; Index < Checkpoints.Num(); ++Index)
     {
+        ASURaceCheckpoint* Checkpoint = Checkpoints[Index];
         if (Checkpoint)
         {
             Checkpoint->OnCheckpointPassed.AddDynamic(this, &ASURaceManager::HandleCheckpointPassed);
+            if (Checkpoint->CheckpointIndex != Index)
+            {
+                UE_LOG(LogTemp, Error, TEXT("Race: checkpoint array position %d has index %d. They must match."), Index, Checkpoint->CheckpointIndex);
+            }
+        }
+        else
+        {
+            UE_LOG(LogTemp, Error, TEXT("Race: checkpoint at array position %d is missing."), Index);
         }
     }
 
@@ -23,28 +34,75 @@ void ASURaceManager::BeginPlay()
 
 void ASURaceManager::StartRace()
 {
-    if (RaceState == ESURaceState::Running || Checkpoints.Num() == 0)
+    if (RaceState == ESURaceState::Running || RaceState == ESURaceState::Countdown || Checkpoints.Num() == 0 || !GetWorld())
     {
-        UE_LOG(LogTemp, Warning, TEXT("Race: cannot start; race is already running or no checkpoints are assigned."));
+        UE_LOG(LogTemp, Warning, TEXT("Race: cannot start; race is active, world is unavailable, or checkpoints are missing."));
         return;
     }
 
+    for (int32 Index = 0; Index < Checkpoints.Num(); ++Index)
+    {
+        if (!Checkpoints[Index] || Checkpoints[Index]->CheckpointIndex != Index)
+        {
+            UE_LOG(LogTemp, Error, TEXT("Race: checkpoint setup invalid at position %d."), Index);
+            return;
+        }
+    }
+
     PassedCheckpoints = 0;
+    CompletedLaps = 0;
     LastRaceSeconds = 0.0f;
     RacingVehicle.Reset();
-    RaceStartTime = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0f;
-    RaceState = ESURaceState::Running;
+    CountdownRemaining = FMath::Max(0, CountdownSeconds);
+
+    if (CountdownRemaining > 0)
+    {
+        RaceState = ESURaceState::Countdown;
+        OnRaceCountdownChanged.Broadcast(CountdownRemaining);
+        GetWorldTimerManager().SetTimer(CountdownTimerHandle, this, &ASURaceManager::AdvanceCountdown, 1.0f, true);
+    }
+    else
+    {
+        RaceState = ESURaceState::Running;
+        RaceStartTime = GetWorld()->GetTimeSeconds();
+    }
+
     OnRaceProgressChanged.Broadcast(PassedCheckpoints, Checkpoints.Num());
+    OnRaceLapChanged.Broadcast(CompletedLaps, LapsToComplete);
+}
+
+void ASURaceManager::AdvanceCountdown()
+{
+    if (RaceState != ESURaceState::Countdown || !GetWorld())
+    {
+        GetWorldTimerManager().ClearTimer(CountdownTimerHandle);
+        return;
+    }
+
+    --CountdownRemaining;
+    OnRaceCountdownChanged.Broadcast(CountdownRemaining);
+
+    if (CountdownRemaining <= 0)
+    {
+        GetWorldTimerManager().ClearTimer(CountdownTimerHandle);
+        RaceStartTime = GetWorld()->GetTimeSeconds();
+        RaceState = ESURaceState::Running;
+    }
 }
 
 void ASURaceManager::ResetRace()
 {
+    GetWorldTimerManager().ClearTimer(CountdownTimerHandle);
     RaceState = ESURaceState::Ready;
     PassedCheckpoints = 0;
+    CompletedLaps = 0;
+    CountdownRemaining = 0;
     LastRaceSeconds = 0.0f;
     RaceStartTime = 0.0f;
     RacingVehicle.Reset();
+    OnRaceCountdownChanged.Broadcast(0);
     OnRaceProgressChanged.Broadcast(PassedCheckpoints, Checkpoints.Num());
+    OnRaceLapChanged.Broadcast(CompletedLaps, LapsToComplete);
 }
 
 void ASURaceManager::HandleCheckpointPassed(AActor* Vehicle, int32 CheckpointIndex)
@@ -66,12 +124,22 @@ void ASURaceManager::HandleCheckpointPassed(AActor* Vehicle, int32 CheckpointInd
 
     RacingVehicle = Vehicle;
     ++PassedCheckpoints;
-    OnRaceProgressChanged.Broadcast(PassedCheckpoints, Checkpoints.Num());
 
     if (PassedCheckpoints >= Checkpoints.Num())
     {
-        LastRaceSeconds = FMath::Max(0.0f, GetWorld()->GetTimeSeconds() - RaceStartTime);
-        RaceState = ESURaceState::Finished;
-        OnRaceFinished.Broadcast(LastRaceSeconds, Vehicle);
+        ++CompletedLaps;
+        PassedCheckpoints = 0;
+        OnRaceLapChanged.Broadcast(CompletedLaps, LapsToComplete);
+
+        if (CompletedLaps >= FMath::Max(1, LapsToComplete))
+        {
+            LastRaceSeconds = FMath::Max(0.0f, GetWorld()->GetTimeSeconds() - RaceStartTime);
+            RaceState = ESURaceState::Finished;
+            OnRaceProgressChanged.Broadcast(Checkpoints.Num(), Checkpoints.Num());
+            OnRaceFinished.Broadcast(LastRaceSeconds, Vehicle);
+            return;
+        }
     }
+
+    OnRaceProgressChanged.Broadcast(PassedCheckpoints, Checkpoints.Num());
 }
