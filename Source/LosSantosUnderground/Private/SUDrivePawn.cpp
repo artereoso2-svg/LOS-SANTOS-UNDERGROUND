@@ -8,10 +8,11 @@ void ASUDrivePawn::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 
     if (!PlayerInputComponent)
     {
+        UE_LOG(LogTemp, Warning, TEXT("SU-01: PlayerInputComponent is missing; vehicle input was not bound."));
         return;
     }
 
-    // Create these Axis Mappings in Project Settings > Input.
+    // These names must match Config/DefaultInput.ini (Project Settings > Input).
     PlayerInputComponent->BindAxis("VehicleThrottle", this, &ASUDrivePawn::InputThrottle);
     PlayerInputComponent->BindAxis("VehicleSteering", this, &ASUDrivePawn::InputSteering);
     PlayerInputComponent->BindAxis("VehicleBrake", this, &ASUDrivePawn::InputBrake);
@@ -20,20 +21,32 @@ void ASUDrivePawn::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 
 void ASUDrivePawn::InputThrottle(float Value)
 {
-    GetVehicleMovementComponent()->SetThrottleInput(FMath::Clamp(Value, 0.0f, 1.0f));
+    if (auto* Movement = GetVehicleMovementComponent())
+    {
+        Movement->SetThrottleInput(FMath::Clamp(Value, 0.0f, 1.0f));
+    }
 }
 
 void ASUDrivePawn::InputSteering(float Value)
 {
-    GetVehicleMovementComponent()->SetSteeringInput(FMath::Clamp(Value, -1.0f, 1.0f));
+    if (auto* Movement = GetVehicleMovementComponent())
+    {
+        Movement->SetSteeringInput(FMath::Clamp(Value, -1.0f, 1.0f));
+    }
 }
 
 void ASUDrivePawn::InputBrake(float Value)
 {
-    GetVehicleMovementComponent()->SetBrakeInput(FMath::Clamp(Value, 0.0f, 1.0f));
+    if (auto* Movement = GetVehicleMovementComponent())
+    {
+        Movement->SetBrakeInput(FMath::Clamp(Value, 0.0f, 1.0f));
+    }
 }
 
 void ASUDrivePawn::InputHandbrake(float Value)
 {
-    GetVehicleMovementComponent()->SetHandbrakeInput(Value > 0.1f);
+    if (auto* Movement = GetVehicleMovementComponent())
+    {
+        Movement->SetHandbrakeInput(Value > 0.1f);
+    }
 }
