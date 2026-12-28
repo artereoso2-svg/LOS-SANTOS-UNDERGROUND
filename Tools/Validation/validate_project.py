@@ -49,7 +49,7 @@ checkpoint_h = read('Source/LosSantosUnderground/Public/SURaceCheckpoint.h')
 checkpoint_cpp = read('Source/LosSantosUnderground/Private/SURaceCheckpoint.cpp')
 for token, label in [('Countdown', 'race countdown state'), ('LapsToComplete', 'lap count setting'), ('OnRaceFinished', 'race finish event'), ('OnRaceLapChanged', 'lap progress event')]:
     require(token in race_h, f'{label} is declared')
-for token, label in [('AdvanceCountdown', 'countdown callback'), ('SetTimer', 'countdown timer'), ('CheckpointIndex != Index', 'checkpoint order validation'), ('CheckpointIndex != PassedCheckpoints', 'sequential checkpoint gate'), ('CompletedLaps >=', 'lap completion condition'), ('OnRaceFinished.Broadcast', 'finish event broadcast')]:
+for token, label in [('AdvanceCountdown', 'countdown callback'), ('SetTimer', 'countdown timer'), ('CheckpointIndex != Index', 'checkpoint order validation'), ('UniqueCheckpoints.Contains', 'duplicate checkpoint rejection'), ('Cast<AWheeledVehiclePawn>', 'Chaos wheeled vehicle type filter'), ('CheckpointIndex != PassedCheckpoints', 'sequential checkpoint gate'), ('CompletedLaps >=', 'lap completion condition'), ('OnRaceFinished.Broadcast', 'finish event broadcast')]:
     require(token in race_cpp, f'{label} is implemented')
 require('OnComponentBeginOverlap.AddDynamic' in checkpoint_cpp, 'checkpoint overlap delegate is bound')
 require('ECC_Pawn, ECR_Overlap' in checkpoint_cpp, 'checkpoint trigger overlaps Pawn channel')
